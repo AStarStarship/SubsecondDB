@@ -2,13 +2,14 @@
 //
 // SubsecondDb GPU Scheduler — seam tests.
 //
-// Run by building the _Main.cpp with SEAM=SUBSECONDBD_CORE and executing.
+// Run by the single-TU _Seams.cpp entrypoint (seam: _SubsecondDbCore).
 // No external test framework. Each test returns the seam log (pass = silent
 // or "PASS", fail = "FAIL: ...").
+#if _Seam >= _SubsecondDbCore
 
 #include <_Config.h>
 #include <unistd.h>  // POSIX write() for test tracing (not C++ std lib)
-#include "../GpuScheduler.hxx"
+#include "GpuScheduler.hxx"
 
 using namespace _;
 
@@ -425,7 +426,7 @@ constexpr ISN kTestCount = sizeof(kTests) / sizeof(kTests[0]);
 
 }  // namespace
 
-// Entry point called by _Main.cpp.
+// Entry point called by _Seams.cpp.
 const CHA* SubsecondDbGpuSeamRun(const CHA* args) {
   (void)args;
   g_pass = 0;
@@ -462,3 +463,4 @@ const CHA* SubsecondDbGpuSeamRun(const CHA* args) {
   status[n] = 0;
   return status;
 }
+#endif  // _Seam >= _SubsecondDbCore

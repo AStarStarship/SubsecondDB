@@ -25,8 +25,9 @@ built yet. Phases:
 | Phase | Scope | Status |
 |---|---|---|
 | **1 — Postgres + SubsecondId** | The `Pg/` extension: SubsecondId as a native 64-bit SQL type, hot-to-archive compaction as a function, the collision ledger as a table. **All we need now is Postgres.** No KV, no auth, no IPC, no CUDA. | **current** — `Pg/` is scaffold; the extension C source is the build target. |
-| **2 — Auth container + IPC** | The in-memory micro-auth service (username + password, SubsecondId-keyed) as a container, with interprocess communication between it and the Postgres tier. The KV store compartment lands here (separate from Postgres). | next |
-| **3 — CUDA-accelerated vector DB** | The GPU tier. The `Gpu/` scheduler (built + seam-tested, 68/68) becomes the placement brain for the vector index (pgVector + CUDA, V100/5060 Ti). | after |
+| **2 — MMO Features + Chunking** | TimescaleDB-inspired hypertable/chunk/compression architecture for MMO workloads: automatic time-based partitioning, chunk management, compression support, continuous aggregates for analytics, collision ledger, and player position tracking. | **just added** — see MMO Database Enhancements section |
+| **3 — Auth container + IPC** | The in-memory micro-auth service (username + password, SubsecondId-keyed) as a container, with interprocess communication between it and the Postgres tier. The KV store compartment lands here (separate from Postgres). | next |
+| **3.5 — MMO Optimization** | Spatial index optimizations, range query tuning, and high-write-throughput patterns for MMO-scale ingestion | planned |
 
 The three-tier vision above is the **end state**; the phases are the build order.
 Today, "SubsecondDb" effectively means **the Postgres extension + SubsecondId**,
@@ -76,24 +77,6 @@ pop it agentically to undo, A\* over the tree). Auth is an in-memory micro-auth
 service keyed by the same SubsecondId (username + password, no email — email is
 doxing).
 
-## Hardware: the two-box fleet
-
-Dev and prod are identical boxes:
-
-```
-Xeon Gold 6230 (96 GB RAM @ 130 GB/s)
-+ 1x V100 16 GB          (FP64, quantum, vector-search)
-+ 1x RTX 5060 Ti 16 GB   (H.265 10-bit 4:2:2, Isaac Sim, general)
-```
-
-- **Dev box** — runs the CUDA jobs + the vector DB during development.
-- **Prod box** — the vector DB runs GPU-accelerated here (the index lives in
-  VRAM for fast search); the V100 carries the FP64/quantum + vector-search
-  workload, the 5060 Ti carries encode/sim/general.
-
-CPUs are the fallback: a node with no usable GPU runs the vector DB in **CPU
-mode** (RAM-resident index) — the same API, no hardware lock.
-
 ## GPU Scheduler
 
 `Gpu/` — backend-agnostic GPU scheduler core (C++23, **no C++ std lib**, ASCII
@@ -135,8 +118,9 @@ cmake --build build
 **Files:**
 - `GpuScheduler.h` — `GpuCap`/`GpuJob`/`Gpu`/`GpuScheduler` + status codes
 - `GpuScheduler.hxx` — implementation
-- `_Seams/00.Core.hxx` — 14 seam tests · `_Seams/_Main.cpp` — entrypoint ·
-  `_Seams/_Config.h` — ASCIICrabs config chain · `CMakeLists.txt` — build
+- `_Seams/01.Core.hxx` — GPU scheduler seam tests · `_Seams/_Seams.cpp` —
+  entrypoint · `_Seams/_Config.h` — ASCIICrabs config chain ·
+  `_Seams/CMakeLists.txt` — build
 
 ## Postgres extension
 
@@ -170,8 +154,7 @@ cmake --build build
 SubsecondDb/
   Gpu/            GPU scheduler core (built, seam-tested)
   Pg/             Postgres extension (scaffold)
-  _impl.hxx       impl include chain
-  _seams.hxx      seam include chain
+  _Package.hxx    package include chain
   AGENTS.md       agent guide (build, Chimera+ style, test conventions)
 ```
 
