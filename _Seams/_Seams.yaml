@@ -1,0 +1,28 @@
+# _Seams.yaml — Single source of truth for SubsecondDb seam numbers.
+# Mirrors the ASCIICrabs _Seams.yaml format (hand-maintained; SubsecondDb has
+# no SyncSeams.py generator yet, so edit this file and _Seams/_Seams.cpp
+# together and keep them in sync).
+#
+# Seam numbering is monotonic and topological. SubsecondDb seams continue
+# after the ASCIICrabs table (_CrabsRelease = 24) so the ASCIICrabs type
+# headers — whose gates are `#if _Seam >= _CrabsXXX` — ungate fully.
+
+project: SubsecondDb
+mode: SubsecondDb
+release: _SubsecondDbRelease
+
+seams:
+  - name: _SubsecondDbCore
+    module: SubsecondDb
+    file: 01.Core.hxx
+    label: "Testing SubsecondDb core (GPU scheduler)..."
+
+  - name: _SubsecondDbVectorDb
+    module: SubsecondDb
+    file: 02.VectorDb.hxx
+    label: "Testing SubsecondDb vector database..."
+
+  - name: _SubsecondDbRelease
+    module: SubsecondDb
+    file: 03.Release.hxx
+    label: "Release: runs the SubsecondDb release seam..."
